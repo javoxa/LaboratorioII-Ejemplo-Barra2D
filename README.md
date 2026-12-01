@@ -45,4 +45,6 @@ Colección: **Estudios de Física Computacional**. Número editorial **EFC-2026-
 
 El modelo térmico implementado en el informe es **unidimensional**. La denominación del repositorio no describe una simulación 2D.
 
-El DOI se incorporará cuando se publique el registro en Zenodo. No se ha asignado un identificador provisional.
+Informe publicado en Zenodo: **https://doi.org/10.5281/zenodo.24706061**. Registro y archivos: https://zenodo.org/records/24706061 .
+
+ORCID del autor: https://orcid.org/0000-0002-2790-4232 .
