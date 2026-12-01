@@ -1,0 +1,355 @@
+\documentclass[aps,pre,reprint,10pt,longbibliography,floatfix]{revtex4-2}
+\input{../plantilla/formato_labii.tex}
+\newcommand{\repositorio}{\url{https://github.com/javoxa/LaboratorioII-Ejemplo-Barra2D}}
+\hypersetup{pdftitle={Enfriamiento de una barra de cobre: medición multipunto y estimación de pérdidas efectivas mediante un modelo unidimensional explícito},pdfauthor={Javier Gutierrez},pdfsubject={Estudios de Física Computacional. Informe técnico EFC-2026-001. Trabajo demostrativo del docente.}}
+\begin{document}
+\title{Enfriamiento de una barra de cobre: medición multipunto y estimación de pérdidas efectivas mediante un modelo unidimensional explícito}
+\author{Javier Gutierrez}
+\email{g.javier.ar@gmail.com}
+\affiliation{Universidad Nacional de Salta - Facultad de Ciencias Exactas \\ Departamento de Física - Cátedra: Laboratorio II}
+\date[Versión editorial: ]{1 de diciembre de 2026}
+\begin{abstract}
+\begin{center}
+\small\textbf{Estudios de Física Computacional}\\
+Informe técnico EFC-2026-001. Trabajo demostrativo del docente.\\
+Laboratorio II, Universidad Nacional de Salta.
+\end{center}
+\begin{center}\textbf{Resumen}\end{center}
+
+Se estudia el enfriamiento de una barra de cobre de 0.495 m de longitud y 8 mm de diámetro mediante seis sensores LM35DZ separados 9.9 cm y un DHT11 para la temperatura ambiente. Se analizan 692 muestras durante 1382 s. Se compara un modelo de conducción axial con otro que incorpora una pérdida distribuida proporcional al exceso térmico local. Ambos se resuelven por diferencias finitas explícitas, manteniendo fija la difusividad bibliográfica. El ajuste de un único coeficiente por cuadrados mínimos reduce la raíz del error cuadrático medio (RMSE) de 11.11 a 0.76 $^\circ$C. Se obtiene una tasa de pérdida de $(1.48\pm0.68)\times10^{-3}$ s$^{-1}$, equivalente a un coeficiente efectivo de $(10.2\pm4.7)$ W m$^{-2}$ K$^{-1}$; los errores absolutos se obtienen sumando las contribuciones de las fuentes cuantificadas, a primer orden. La estabilidad del avance temporal y el refinamiento de la discretización se verifican mediante casos de referencia y comparación de mallas.
+
+\end{abstract}
+\maketitle
+
+\section{Introducción}
+Este trabajo se realizó como ensayo piloto del docente para explorar la viabilidad del montaje, los materiales y la adquisición con sensores antes de su utilización en Laboratorio II. El informe documenta esa experiencia y su análisis numérico como ejemplo de comunicación técnica. El alcance es preliminar: las limitaciones de calibración, contacto, respuesta térmica y repetibilidad se discuten explícitamente.
+
+
+La evolución térmica de un sólido, de simetría cilíndrica, responde a dos procesos diferentes: la redistribución axial de energía y su intercambio con el entorno. La conducción puede uniformizar la temperatura del sólido sin disminuir la energía total en un sistema aislado; sin embargo el enfriamiento global requiere pérdidas a lo largo del sólido. Esta distinción permite contrastar el modelo sin pérdidas con las mediciones, ya que el aislamiento experimental no es perfecto.
+
+El objetivo es determinar si una ecuación de calor unidimensional con un único término lineal de pérdidas reproduce las temperaturas de seis posiciones durante un enfriamiento. Para ello se sigue el enfoque de balances y discretización de Patankar \cite{patankar} y la referencia de la cátedra de Laboratorio II\cite{cardon}. 
+
+\section{Metodología}
+
+\subsection{Montaje experimental}
+Se utilizó una barra maciza de cobre de longitud $L=0.495$ m y diámetro $d=0.008$ m, con sección transversal $A=\pi d^2/4$. Las dimensiones se midieron con un calibre de resolución 0.05 mm. Los seis LM35DZ se colocaron en $x_i=(i-1)L/5$, incluyendo los extremos, con separación de $0.099$ m. Se fijaron mediante cinta de papel y sus patas se aislaron eléctricamente.
+
+El Arduino Uno dispone de seis entradas analógicas, A0 a A5. Se utilizaron los 6 canales analógicos para medir los nodos de la barra. Para medir la temperatura del ambiente se eligió un sensor DHT11, conectado al canal digital D8. Los sensores comparten alimentación y masa. El panel (a) de la figura~\ref{fig:montaje} resume la posición de los sensores; los paneles (b--d) documentan la construcción y la medición.
+
+\begin{figure*}[t]
+\centering
+\textbf{(a)}\quad
+\begin{tikzpicture}[x=1.65cm,y=1cm,>=Latex,font=\small]
+\fill[orange!25] (0,0) rectangle (5,.32);
+\draw[thick] (0,0) rectangle (5,.32);
+\fill[pattern=north east lines,pattern color=gray] (0,-.3) rectangle (5,-.05);
+\node[below] at (2.5,-.3) {Apoyo de lana de vidrio dentro de la caja abierta};
+\foreach \i in {0,...,5}{
+\fill[blue!70!black] (\i,.32) circle (2pt);
+\pgfmathtruncatemacro{\n}{\i+1}
+\node[above] at (\i,.38) {N\n};
+\draw[->,blue!60!black] (\i,.85)--(\i,1.2);
+}
+\node[above] at (2.5,1.2) {Intercambio con el aire; DHT11 ubicado fuera de la caja};
+\draw[<->] (0,-1)--(5,-1) node[midway,fill=white] {$L=49.5$ cm};
+\draw[<->] (0,-.75)--(1,-.75) node[midway,fill=white] {$9.9$ cm};
+\node[right] at (5.15,.15) {$d=8$ mm};
+\end{tikzpicture}
+\par\medskip
+\begin{minipage}{.25\textwidth}\centering
+\includegraphics[height=3.4cm]{figuras/construir_pulietirano.jpg}\\(b)
+\end{minipage}\hfill
+\begin{minipage}{.25\textwidth}\centering
+\includegraphics[height=3.4cm]{figuras/construir_lana.jpg}\\(c)
+\end{minipage}\hfill
+\begin{minipage}{.44\textwidth}\centering
+\includegraphics[width=\linewidth]{figuras/medicion.jpg}\\(d)
+\end{minipage}
+\caption{Montaje experimental: (a) geometría y sensores; (b) revestimiento aluminizado; (c) colocación de lana de vidrio; (d) medición con la caja abierta. Los sensores terminales coinciden con los extremos de la barra.}
+\label{fig:montaje}\label{fig:fotos}
+\end{figure*}
+
+\subsection{Preparación y secuencia experimental}
+El montaje se realizó en una caja de cartón de altura informada de 10 cm. Su interior se revistió con una lámina aislante aluminizada de 5 mm de espesor, del tipo usado bajo techos de chapa, y una capa de lana de vidrio sobre la que se apoyó la barra.
+
+La secuencia experimental fue: (i) calentamiento en distintos puntos mediante soldadores de estaño; (ii) cierre de la caja y espera con el propósito de uniformizar la temperatura; (iii) apertura de la caja e inicio del registro de enfriamiento. El análisis comienza con el perfil registrado al iniciar la tercera etapa.
+
+Durante el enfriamiento la barra permaneció sobre lana de vidrio, dentro de la caja abierta. No se observaron corrientes de aire. El DHT11 se situó en las inmediaciones, fuera de la caja. Su lectura se utiliza como temperatura ambiente de entrada en el modelo.
+
+Las temperaturas se procesaron con la conversión nominal de los sensores, sin aplicar correcciones individuales.
+
+El control y la visualización se realizaron con una interfaz Python/Tkinter, descrita en el Apéndice~\ref{ap:software}.
+
+\subsection{Adquisición de datos}
+El Arduino Uno posee un ADC multiplexado, de modo que los canales no se convierten simultáneamente. El firmware ejecuta 16 barridos, descarta una conversión al cambiar de canal y promedia 16 conversiones útiles. La ventana analógica registrada es de 21--22 ms; después se consulta el DHT11. Se muestreó efectivamente cada \textbf{2 s}, intervalo fijado por el mínimo de lectura de la biblioteca Adafruit utilizada para el DHT11 \cite{dhtlib}. La comunicación serie se realizó a 115200 baudios. Esta elección conservó seis nodos en la barra y una lectura ambiental nueva por muestra; no responde a una limitación de velocidad del ADC. En el archivo, el contador de adquisición avanza 2000 ms entre filas. El tiempo de simulación se obtiene como
+\begin{equation}
+ t_j=(m_j-m_0)/1000,
+\end{equation}
+donde $m_j$ es \texttt{arduino\_ms}. No se usa el tiempo de recepción en la computadora para evitar introducir su variabilidad.
+
+\subsection{Conversión e incertidumbre}
+El firmware aplica
+\begin{equation}
+ T_i=\frac{\overline{a_i}}{1024} V_{\rm ref}\,100+\delta_i,
+\end{equation}
+donde $\overline{a_i}$ es el promedio de las conversiones del ADC, $V_{\rm ref}=5.00$ V y $\delta_i=0$. La sensibilidad nominal del LM35 es 10 mV/$^\circ$C \cite{lm35}. Con esa referencia un paso ADC corresponde a 0.488 $^\circ$C.
+
+Las barras de error de los LM35DZ representan un error absoluto de $\pm2$ $^\circ$C, adoptado a partir de la especificación del fabricante \cite{lm35}.
+
+\subsection{Modelo físico}
+\subsubsection{Balance de energía}
+Para un tramo de longitud $\ell$, la sección transversal es $A=\pi d^2/4$ y el área lateral efectiva en contacto con el aire se denota $A_{\rm ef}(\ell)$. El intercambio con el entorno se representa mediante
+\begin{equation}
+ \dot Q_{\rm perdida}=h A_{\rm ef}(\ell)(T-T_\infty).
+\end{equation}
+Se supone que el área efectiva se distribuye uniformemente a lo largo de la barra: $A_{\rm ef}(\ell)=A_{{\rm ef},L}\ell/L$, donde $A_{{\rm ef},L}$ corresponde a toda su longitud. El balance local queda
+\begin{align}
+ \rho c_p A\ell\frac{\partial T}{\partial t}
+ ={}&kA\ell\frac{\partial^2 T}{\partial x^2}\nonumber\\
+ &-h A_{\rm ef}(\ell)(T-T_\infty).
+\end{align}
+Al dividir por $\rho c_p A\ell$ se obtiene
+\begin{equation}\label{eq:pde}
+ \frac{\partial T}{\partial t}
+ =\alpha\frac{\partial^2 T}{\partial x^2}-\beta(T-T_\infty),
+\end{equation}
+con
+\begin{equation}
+ \alpha=\frac{k}{\rho c_p},\qquad
+ \beta=\frac{h A_{{\rm ef},L}}{\rho c_p A L}.
+\end{equation}
+Se ajusta un $\beta\geq0$ común a toda la barra. El modelo sin pérdidas corresponde a $\beta=0$.
+
+El contacto con la lana de vidrio reduce la superficie expuesta al aire, pero esa área no se midió. Por ello el ajuste determina el producto efectivo $h A_{{\rm ef},L}$, sin separar sus factores. Para comparar resultados se lo refiere a la superficie lateral completa $\pi dL$:
+\begin{equation}
+ h_{\rm ef}=\frac{h A_{{\rm ef},L}}{\pi dL}
+ =\frac{\beta\rho c_p d}{4}.
+\end{equation}
+Esta definición mantiene el coeficiente reportado como una referencia geométrica; no supone que toda la superficie esté en contacto con el aire.
+
+Se adoptan $k=401$ W m$^{-1}$ K$^{-1}$, $\rho=8933$ kg m$^{-3}$ y $c_p=385$ J kg$^{-1}$ K$^{-1}$ \cite{cobre}, dando $\alpha=1.166\times10^{-4}$ m$^2$/s.
+
+La relación $d/L=0.0162$ permite tratar la barra como un cuerpo esbelto. La difusión radial ocurre en una escala $(d/2)^2/\alpha\simeq0.14$ s, mucho menor que la escala axial global $L^2/\alpha\simeq2102$ s. Por ello se considera una temperatura uniforme en cada sección y se resuelve la evolución axial. Con el coeficiente ajustado, $h_{\rm ef}d/(4k)\simeq5.1\times10^{-5}$ es pequeño, compatible con escasos gradientes radiales por intercambio superficial.
+
+\subsubsection{Condiciones iniciales y de borde}
+El perfil inicial se obtiene interpolando las temperaturas de la primera muestra, ordenadas por nodo:
+\begin{equation}
+ \boldsymbol T_0=\begin{pmatrix}
+ 41.016&41.992&41.992\\
+ 42.328&42.480&40.527
+ \end{pmatrix}\ ^\circ\mathrm C.
+\end{equation}
+En las caras terminales se impone
+\begin{equation}
+ -k\frac{\partial T}{\partial n}=h_{\rm extremo}(T-T_\infty).
+\end{equation}
+Aquí $n$ es la coordenada normal saliente. Se adopta $h_{\rm extremo}=h_{\rm ef}$ como aproximación para las puntas. Para evaluar esta condición se repite el cálculo con puntas aisladas.
+
+\subsection{Método numérico e identificación}
+\subsubsection{Discretización explícita}
+Se emplean 51 puntos uniformes, $\Delta x=0.0099$ m. Euler hacia adelante y diferencias centradas dan, en el interior,
+\begin{align}
+ T_i^{n+1}={}&T_i^n+r(T_{i-1}^n-2T_i^n+T_{i+1}^n)\nonumber\\
+ &-\beta\Delta t(T_i^n-T_\infty^n),\qquad
+ r=\alpha\Delta t/\Delta x^2.
+\end{align}
+En el extremo izquierdo el semivolumen tiene longitud $\Delta x/2$ y capacidad térmica $\rho c_p A\Delta x/2$. Su área lateral efectiva es $A_{{\rm ef},0}=A_{{\rm ef},L}\Delta x/(2L)$ y la cara terminal tiene área $A$. El balance incluye ambos intercambios:
+\begin{align}
+ \rho c_p\frac{A\Delta x}{2}\frac{\mathrm dT_0}{\mathrm dt}
+ ={}&\frac{kA}{\Delta x}(T_1-T_0)\nonumber\\
+ &-h A_{{\rm ef},0}(T_0-T_\infty)\nonumber\\
+ &-h_{\rm extremo}A(T_0-T_\infty).
+ \label{eq:semivolumen}
+\end{align}
+Al dividir por la capacidad térmica,
+\begin{align}
+ \frac{\mathrm dT_0}{\mathrm dt}
+ ={}&\frac{2\alpha}{\Delta x^2}(T_1-T_0)\nonumber\\
+ &-\left(\underbrace{\frac{h A_{{\rm ef},L}}{\rho c_p A L}}_{\beta}
+ +\underbrace{\frac{2h_{\rm extremo}}{\rho c_p\Delta x}}_{\gamma}\right)
+ (T_0-T_\infty).
+\end{align}
+Así, $\gamma$ es la tasa asociada a la cara terminal. Con la aproximación $h_{\rm extremo}=h_{\rm ef}=\beta\rho c_p d/4$,
+\begin{equation}
+ \gamma=\frac{2h_{\rm extremo}}{\rho c_p\Delta x}
+ =\frac{\beta d}{2\Delta x},\qquad [\gamma]=\mathrm{s}^{-1}.
+\end{equation}
+Euler explícito conduce entonces a
+\begin{align}
+ T_0^{n+1}={}&[1-2r-(\beta+\gamma)\Delta t]T_0^n
+ +2rT_1^n\nonumber\\
+ &+(\beta+\gamma)\Delta t\,T_\infty^n.
+\end{align}
+En el extremo derecho se obtiene la misma expresión intercambiando los índices por los del último punto y su vecino. Los coeficientes suman uno; para que sean no negativos se requiere $2r+(\beta+\gamma)\Delta t\leq1$. Se utiliza un margen de seguridad:
+\begin{equation}
+ \Delta t\left(2\alpha/\Delta x^2+\beta+\gamma\right)\leq0.85.
+ \label{eq:estabilidad}
+\end{equation}
+Para puntas aisladas se toma $\gamma=0$.
+
+Cada intervalo de medida se subdivide en pasos iguales que satisfacen la condición de estabilidad. Con el parámetro ajustado, $\Delta t\leq0.357$ s; los 2 s entre muestras no pueden usarse como paso de integración en esta malla.
+
+\subsubsection{Cuadrados mínimos}
+Se interpola la solución en las posiciones de los sensores y se minimiza
+\begin{equation}
+ J(\beta)=\sum_{j=1}^{691}\sum_{i=1}^{6}
+ [T(x_i,t_j;\beta)-T_{ij}^{\rm med}]^2,
+\end{equation}
+mediante búsqueda por sección áurea en el intervalo de 0 a 0.1 s\textsuperscript{-1}. Se reduce el intervalo hasta un ancho menor que $10^{-11}$ s\textsuperscript{-1}, comparando también los extremos. Se supone un mínimo único para el ensayo estudiado. Se excluye la muestra inicial, se asigna igual peso a las restantes y se mantiene fija la difusividad.
+
+Para medir la discrepancia se usa la raíz del error cuadrático medio, RMSE por sus siglas en inglés (\emph{root mean square error}):
+\begin{equation}
+ R=\mathrm{RMSE}=\sqrt{\frac{1}{N}\sum_{i,j}
+ (T_{ij}^{\rm mod}-T_{ij}^{\rm med})^2},\quad N=4146.
+\end{equation}
+El RMSE se expresa en $^\circ$C y mide la discrepancia entre el modelo y las temperaturas registradas.
+
+
+\subsection{Propagación de errores absolutos}\label{sec:incert}
+El error absoluto se calcula a partir de las magnitudes de entrada $z_k$. La aproximación diferencial da
+\begin{equation}
+ \delta f\simeq\sum_k\frac{\partial f}{\partial z_k}\delta z_k.
+\end{equation}
+Si $|\delta z_k|\leq\Delta z_k$, la desigualdad triangular conduce a la suma de contribuciones absolutas
+\begin{equation}
+ \boxed{\Delta f\simeq\sum_k
+ \left|\frac{\partial f}{\partial z_k}\right|\Delta z_k.}
+ \label{eq:propagacion}
+\end{equation}
+Esta suma estima el error absoluto a primer orden.
+
+Se adoptan los límites nominales $\Delta T_i=\Delta T_\infty=2$ $^\circ$C para LM35DZ y DHT11 \cite{lm35,dht}. En consecuencia, para $\theta_i=T_i-T_\infty$ resulta $\Delta\theta_i=\Delta T_i+\Delta T_\infty=4$ $^\circ$C. Se incluye además la contribución de redondeo del Vernier, tomando media división: $\Delta d=\Delta L=0.025$ mm, para su resolución de 0.05 mm. Se considera únicamente el error de lectura del calibre.
+
+Se perturba cada canal mediante una corrección constante $b_i$ de hasta $\pm2$ $^\circ$C, aplicada tanto a su serie como a la condición inicial. La corrección ambiental también se aplica a todo el registro. La misma corrección se mantiene durante todo el registro. Al variar $L$ se conserva $x_i=(i-1)L/5$.
+
+Para $\boldsymbol z=(b_1,\ldots,b_6,b_\infty,d,L)$ se vuelve a integrar y ajustar el modelo después de cada perturbación. La sensibilidad del resultado ajustado se calcula con diferencias centradas:
+\begin{equation}
+ S_{fk}\simeq\frac{f(\boldsymbol z+\varepsilon_k\boldsymbol e_k)
+ -f(\boldsymbol z-\varepsilon_k\boldsymbol e_k)}{2\varepsilon_k}.
+\end{equation}
+Se utilizan $\varepsilon=0.05$ $^\circ$C para las correcciones y $10^{-5}$ m para las dimensiones. Por ejemplo,
+\begin{equation}
+ \Delta\beta\simeq\sum_{i=1}^{6}|S_{\beta b_i}|\Delta T_i
+ +|S_{\beta b_\infty}|\Delta T_\infty
+ +|S_{\beta d}|\Delta d+|S_{\beta L}|\Delta L.
+\end{equation}
+Para $h_{\rm ef}=C\bar\beta d$ con $C=\rho c_p/4$, la variación es $\delta h=C(d\,\delta\beta+\bar\beta\,\delta d)$. Puesto que el ajuste de $\beta$ también depende de $d$, se propagan directamente las sensibilidades del resultado completo:
+\begin{equation}
+ \Delta h\simeq\sum_k
+ \left|C\left(d S_{\beta k}+\bar\beta\,\delta_{kd}\right)\right|\Delta z_k,
+ \quad\Delta\tau\simeq\frac{\Delta\beta}{\bar\beta^2}.
+\end{equation}
+Aquí $\delta_{kd}=1$ para la entrada diámetro y cero para las demás. Se incluye así el efecto del diámetro sobre $h_{\rm ef}$ y sobre el ajuste de $\beta$. Se mantienen fijos $k$, $\rho$ y $c_p$.
+
+\section{Resultados}
+
+\begin{table}[t]
+\centering\caption{Parámetros ajustados. El error relativo se calcula como $100\,\Delta f/|\bar f|$ a partir de los valores de la tabla.}
+\begin{tabular}{lcc}\toprule
+Magnitud & Valor & Error relativo\\\midrule
+$\beta$ ($10^{-3}$ s$^{-1}$)&$1.48\pm0.68$ & $46\%$\\
+$h_{\rm ef}$ (W m$^{-2}$ K$^{-1}$)&$10.2\pm4.7$ & $46\%$\\
+$\tau=1/\beta$ (s)&$680\pm310$ & $46\%$\\\bottomrule
+\end{tabular}
+\label{tab:incert}
+\end{table}
+
+La figura~\ref{fig:curvas} compara ambos modelos con las medidas. La conducción sola aproxima rápidamente un perfil uniforme alrededor de 41.9 $^\circ$C, pero conserva energía y no describe el enfriamiento global. Al incluir pérdidas, el RMSE global disminuye de 11.11 a 0.76 $^\circ$C; por nodo varía entre 0.602 y 0.869 $^\circ$C.
+
+
+\begin{figure*}[t!]
+\centering\includegraphics[width=.98\textwidth]{figuras/resultados_compuestos.pdf}
+\caption{Comparación conjunta. (a--f) Temperaturas por nodo: datos con límites LM35DZ de $\pm2$ $^\circ$C cada 40 s, conducción, ajuste y ambiente. Las bandas azules muestran $\pm\Delta T_{\rm mod}$ estimada por suma absoluta de contribuciones de primer orden. (g) Temperatura frente al nodo para cuatro instantes; puntos con los mismos límites de error y curvas ajustadas del color correspondiente. (h) Residuos por nodo y banda de $\pm2$ $^\circ$C. El ajuste usa todas las muestras posteriores a la condición inicial.}
+\label{fig:curvas}\label{fig:perfiles}
+\end{figure*}
+El 99.83\% de los residuos queda dentro de las barras asumidas. El modelo sobreestima las temperaturas tempranas y tiende a subestimarlas después.
+
+\subsection{Verificación numérica}
+Se comprueba la implementación con dos casos de solución conocida. Para temperatura uniforme y puntas aisladas se usa
+\begin{equation}
+ T(t)=T_\infty+(T_0-T_\infty)\exp(-t/\tau_{\rm ref}),
+\end{equation}
+con $T_0=40$ $^\circ$C, $T_\infty=24$ $^\circ$C y $\tau_{\rm ref}^{-1}=1.5\times10^{-3}$ s$^{-1}$, es decir, $\tau_{\rm ref}\simeq667$ s. Este tiempo caracteriza la disminución del exceso térmico: a $t=\tau_{\rm ref}$ queda una fracción $1/e$ del valor inicial. Es un parámetro elegido para la prueba, no otro resultado del ajuste.
+
+La diferencia con la solución exponencial a 100 s es $5.5\times10^{-4}$ $^\circ$C. Para conducción con puntas aisladas se compara con
+\begin{equation}
+ T(x,t)=30+5\cos(\pi x/L)\exp(-t/\tau_{\rm axial}),
+\end{equation}
+con $\tau_{\rm axial}=L^2/(\pi^2\alpha)\simeq213$ s. La diferencia máxima a 100 s es $7.5\times10^{-4}$ $^\circ$C. También se comprueba la conservación de la integral espacial cuando no hay pérdidas.
+
+Al pasar de 51 a 101 puntos, la diferencia máxima entre temperaturas calculadas es $1.6\times10^{-3}$ $^\circ$C. Al reducir a la mitad el paso temporal, es $3.3\times10^{-3}$ $^\circ$C. Estas diferencias describen la discretización y la implementación en los casos probados. No representan la precisión de las mediciones ni validan el modelo físico: las pruebas emplean propiedades y condiciones de borde conocidas, sin errores de sensores, contacto ni ambiente.
+
+\subsection{Sensibilidad al borde y escalas}
+Los sensores aportan más del 99.99\% de $\Delta\beta$: aproximadamente la mitad corresponde al DHT11 y la otra mitad a los seis LM35. El error de lectura del calibre es despreciable frente al de temperatura. Reducir a la mitad el paso de diferenciación del ambiente cambia su sensibilidad en menos de 0.01\%, confirmando la estabilidad del cálculo local. Con puntas aisladas se obtuvo $\beta=0.00149213$ s$^{-1}$ y $h_{\rm ef}=10.2635$ W m$^{-2}$ K$^{-1}$. El tratamiento de las puntas modifica el coeficiente ajustado aproximadamente un 0.85\%.
+
+Las escalas nominales $L^2/\alpha\simeq2102$ s y $1/\beta\simeq676$ s corresponden a difusión axial global y pérdidas. La relajación del primer modo axial aislado tiene escala $L^2/(\pi^2\alpha)\simeq213$ s. La diferencia inicial máxima entre nodos es 1.953 $^\circ$C, comparable con las barras de error de cada sensor.
+
+
+\section{Discusión y conclusiones}
+El modelo sin pérdidas uniformiza la temperatura, pero no reproduce el enfriamiento. Al incorporar el término $-\beta(T-T_\infty)$, el RMSE disminuye a 0.76 $^\circ$C y se obtiene $\beta=(1.48\pm0.68)\times10^{-3}$ s$^{-1}$. Los errores de discretización evaluados son pequeños frente al error de los sensores.
+
+El coeficiente caracteriza las pérdidas del montaje durante el ensayo. Incluye convección, radiación e intercambio con la lana de vidrio; por ello $h_{\rm ef}$ no puede interpretarse como un coeficiente de convección natural puro. Los residuos muestran un enfriamiento inicial más rápido que el calculado y temperaturas finales superiores a la predicción. Un coeficiente constante describe la tendencia global, pero no toda la evolución.
+
+El DHT11 midió el aire exterior a la caja. Se incluyó su error instrumental, pero no se midió la diferencia con el aire próximo a la barra. Tampoco se caracterizaron el retardo y el contacto térmico de los LM35, ni se calibraron los canales o la referencia de tensión. La propagación considera los límites de los sensores y la lectura del calibre; quedan fuera esas fuentes y los errores de las propiedades del cobre. Además, es una aproximación de primer orden: los errores relativos obtenidos no permiten tomarla como un intervalo exacto del ajuste.
+
+La diferencia inicial máxima entre nodos, 1.953 $^\circ$C, es comparable con el error de los sensores. Este ensayo permite estudiar principalmente el enfriamiento global. La difusión axial se verificó numéricamente con un modo conocido, pero su validación experimental requiere un perfil inicial con diferencias espaciales mayores.
+
+Se dispone de un solo ensayo de enfriamiento: el primer registro corresponde a la preparación con la caja cerrada. El segundo se utilizó tanto para ajustar como para comparar el modelo. Esto no permite establecer la repetibilidad ni validar su capacidad predictiva. Para completar la descripción del montaje faltan las dimensiones interiores de la caja, el espesor de lana de vidrio, la identificación de la lámina aluminizada y los tiempos de preparación.
+
+\section{Futuros trabajos}
+Se requieren repeticiones sistemáticas del enfriamiento con el mismo montaje, temperatura inicial y condiciones ambientales. Se compararán las curvas y los parámetros de cada ensayo para determinar su dispersión y la reproducibilidad del procedimiento. Un solo registro no basta para caracterizar el comportamiento experimental.
+
+Se propone medir el aire dentro de la caja, calibrar los seis canales a igual temperatura y determinar su retardo con la fijación definitiva. Luego se podrán realizar ensayos desde otras temperaturas iniciales y predecirlos sin reajustar el coeficiente. Un perfil inicial no uniforme permitiría contrastar la redistribución axial. La comparación con un modelo de capacidad concentrada y el ajuste por ventanas temporales permitirían evaluar el alcance de un coeficiente constante.
+
+\section{Agradecimientos}
+El autor agradece el ámbito de formación de Laboratorio II de la Universidad Nacional de Salta. El montaje, la adquisición, la programación, el análisis y la redacción fueron realizados por Javier Gutierrez.
+
+\begin{figure*}[t!]
+\centering
+\begin{minipage}{.49\textwidth}\centering
+\includegraphics[width=\linewidth]{figuras/tablas.png}\\(a)
+\end{minipage}\hfill
+\begin{minipage}{.49\textwidth}\centering
+\includegraphics[width=\linewidth]{figuras/curvas.png}\\(b)
+\end{minipage}
+\caption{Interfaz de adquisición: (a) tabla durante la preparación; (b) curvas durante el enfriamiento. Las capturas originales en alta resolución se conservan en el repositorio.}
+\label{fig:tabla}\label{fig:software}
+\end{figure*}
+\begin{thebibliography}{9}
+\bibitem{patankar} S. V. Patankar, \emph{Numerical Heat Transfer and Fluid Flow}. Hemisphere Publishing Corporation, 1980.
+\bibitem{cardon} L. Cardon, \emph{Métodos numéricos y aplicaciones a la física y la ingeniería con C}. Material de cátedra, Salta; versión consultada con portada fechada el 15 de noviembre de 2023.
+\bibitem{consignas} Laboratorio II, \emph{Consignas del trabajo final} y \emph{Presentación del trabajo final}, 2026. Material local de la asignatura: \texttt{trabajo\_final/consignas\_individuales.tex} y \texttt{trabajo\_final/main.tex}.
+\bibitem{lm35} Texas Instruments, \emph{LM35 Precision Centigrade Temperature Sensors}, SNIS159H, tabla de características LM35D. \url{https://www.ti.com/lit/ds/symlink/lm35.pdf}.
+\bibitem{cobre} ANSYS, \emph{Motor-CAD: Material Help}, tabla Copper (Pure). \url{https://ansyshelp.ansys.com/public/Views/Secured/MotorCAD/v252/en/Motor-CAD_UG/MotorCAD/topics/materialhelp.html}.
+\bibitem{dht} Adafruit, \emph{DHT11, DHT22 and AM2302 Sensors}, especificación DHT11: exactitud térmica $\pm2$ $^\circ$C. \url{https://learn.adafruit.com/dht/overview}.
+\bibitem{dhtlib} Adafruit, \emph{DHT sensor library}, \texttt{DHT.cpp}, intervalo mínimo \texttt{MIN\_INTERVAL=2000} ms. \url{https://github.com/adafruit/DHT-sensor-library/blob/master/DHT.cpp}.
+\end{thebibliography}
+\section{Bibliografía}
+Como material complementario de la asignatura se dispone del \emph{Apunte de clase XIII: Calor 2D implícito y Fourier en una cuerda}, Javier Gutierrez, Laboratorio II, y de la \emph{Guía de problemas inversos} del trabajo final. Se distinguen estas lecturas de las fuentes citadas en las Referencias.
+
+
+
+\section*{Licencia}
+El informe, sus figuras originales y los datos se distribuyen bajo Creative Commons Attribution 4.0 International (\url{https://creativecommons.org/licenses/by/4.0/}). El código propio se distribuye bajo licencia MIT. Las dependencias externas conservan sus propias condiciones de uso.
+
+\appendix
+\section{Software de adquisición y análisis}\label{ap:software}
+El firmware \nolinkurl{adquisicion/arduino/temperaturas_barra/temperaturas_barra.ino} envía los tiempos y las temperaturas por puerto serie. La interfaz \nolinkurl{adquisicion/monitor.py}, desarrollada con Python, Tkinter, pyserial y Matplotlib, permite iniciar, finalizar y reiniciar una sesión, elegir el intervalo y exportar un archivo de texto tabulado. Las casillas de habilitación cambian la visualización sin eliminar canales del archivo. Los paneles (a) y (b) de la figura~\ref{fig:tabla} muestran las dos vistas registradas durante el trabajo; las capturas documentan el programa y no sustituyen los archivos de datos usados en el ajuste.
+
+El programa \nolinkurl{simulacion/simular.py} utiliza listas y la biblioteca estándar de Python para integrar el modelo y ajustar $\beta$. El programa \nolinkurl{simulacion/incertidumbre.py} vuelve a ajustar el modelo bajo perturbaciones de cada entrada y exporta \nolinkurl{incertidumbre.txt} (límites de entrada, sensibilidades y suma de errores absolutos) y \nolinkurl{bandas_prediccion.dat} (errores absolutos de primer orden de la temperatura calculada). El script \nolinkurl{figuras_paper.py} genera las figuras vectoriales por nodo e instante. El primer archivo de medidas corresponde a la preparación; el segundo, \nolinkurl{temperaturas_20261127_200143.txt}, es la entrada de la simulación presentada.
+
+
+
+\section{Disponibilidad y reproducción}\label{ap:repro}
+El paquete de materiales complementarios que acompaña este informe contiene los dos registros originales, el firmware, la interfaz, la simulación y las fuentes del documento. Las huellas de \nolinkurl{MANIFEST.txt} identifican los archivos distribuidos. La ficha de la publicación y los enlaces a sus materiales se alojan en \repositorio.
+
+Para repetir el análisis, desde la raíz del repositorio se ejecuta el comando siguiente (escrito en varias líneas para facilitar su lectura):
+\begin{verbatim}
+python simulacion/simular.py
+  --posiciones-cm 0 9.9 19.8 29.7 39.6 49.5
+  --extremos libres --error-lm35 2
+  --salida simulacion/resultados_montaje
+\end{verbatim}
+Las líneas deben unirse en una sola orden. A continuación se ejecutan \texttt{python simulacion/incertidumbre.py} y \texttt{python figuras\_paper.py} y se compila \texttt{informe.tex} dos veces con pdfLaTeX desde su carpeta. Las dependencias y las instrucciones completas están en el README. El formato propuesto para próximos informes se conserva en \nolinkurl{plantilla/}.
+
+\end{document}

@@ -1,0 +1,16 @@
+RESULTADOS DEL MODELO EXPLICITO
+Muestras: 692
+Duracion_s: 1382.000
+Extremos: libres
+Puntos_malla: 51
+k_W_mK: 401.000000
+rho_kg_m3: 8933.000000
+cp_J_kgK: 385.000000
+alpha_m2_s: 0.000116596713485
+beta_s_1: 0.00147951358798
+h_W_m2K: 10.176701059
+RMSE_conduccion_C: 11.112777100
+RMSE_ajuste_C: 0.757817641
+Refinamiento_malla_max_C: 0.001639939
+Refinamiento_tiempo_max_C: 0.003293002
+Limite_LM35_C: 2.000

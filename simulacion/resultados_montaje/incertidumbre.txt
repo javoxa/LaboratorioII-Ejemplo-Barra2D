@@ -1,0 +1,11 @@
+PROPAGACION DE ERRORES ABSOLUTOS
+Regla: Delta f = suma de |df/dz| por Delta z.
+Aproximacion local de primer orden; no es un intervalo exacto no lineal.
+Sensor: limite de 2 C; geometria: media division de 0.05 mm.
+No incluye Vref, exactitud del calibre, propiedades del cobre, contacto ni retardo.
+
+beta_s_1 = 0.00147951358798 +/- 0.000679434781526
+h_W_m2K = 10.1767010587 +/- 4.70469797812
+tau_s = 675.897814067 +/- 310.386518853
+RMSE_ajuste_C = 0.757817640802 +/- 0.863029322295
+RMSE_conduccion_C = 11.1127770997 +/- 0.502531630372

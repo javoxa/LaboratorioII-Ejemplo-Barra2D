@@ -1,0 +1,18 @@
+% Estilo común: cargar después de documentclass revtex4-2.
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\decimalpoint % Usar punto decimal también en modo matemático.
+\usepackage{lmodern,microtype,amsmath,amssymb,booktabs,graphicx,tikz,xcolor}
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+\usetikzlibrary{arrows.meta,positioning,patterns}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\bibsection}{\section{Referencias}}
+
+% Evita distribuir grandes espacios entre secciones en páginas con figuras.
+\raggedbottom
+
+% Tablas con nombre en español y numeración arábiga.
+\addto\captionsspanish{\renewcommand{\tablename}{Tabla}}
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\thetable}{\arabic{table}}

@@ -1,0 +1,5 @@
+VERIFICACIONES DEL ALGORITMO EXPLICITO
+Error_modal_max_C: 0.0007488368116
+Diferencia_integral_sin_perdidas: 6.821210263e-13
+Error_uniforme_C: 0.0005515284295
+Estado: todas las verificaciones pasaron.

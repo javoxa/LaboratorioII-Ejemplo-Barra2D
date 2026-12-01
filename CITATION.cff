@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "Para citar el informe, usar los siguientes datos. El DOI se incorporará después de publicar en Zenodo."
+type: article
+title: "Enfriamiento de una barra de cobre: medición multipunto y estimación de pérdidas efectivas mediante un modelo unidimensional explícito"
+authors:
+  - family-names: Gutierrez
+    given-names: Javier
+    affiliation: "Departamento de Física, Facultad de Ciencias Exactas, Universidad Nacional de Salta"
+version: "1.0"
+repository-code: "https://github.com/javoxa/LaboratorioII-Ejemplo-Barra2D"
+url: "https://github.com/javoxa/LaboratorioII-Ejemplo-Barra2D"
+keywords:
+  - física computacional
+  - métodos numéricos
+  - Arduino
+  - LM35DZ
+  - DHT11
+  - transferencia de calor
+license: CC-BY-4.0
